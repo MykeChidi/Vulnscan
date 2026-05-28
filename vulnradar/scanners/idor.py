@@ -26,6 +26,29 @@ _MIN_BODY_LENGTH = 50
 _BASELINE_SAMPLE_SIZE = 3
 
 
+# Common ID patterns for detecting IDOR-vulnerable parameters
+_ID_PATTERNS = [
+    r"id",
+    r"user_id",
+    r"account_id",
+    r"profile_id",
+    r"order_id",
+    r"product_id",
+    r"item_id",
+    r"post_id",
+    r"comment_id",
+    r"file_id",
+    r"document_id",
+    r"transaction_id",
+]
+
+# Numeric ID patterns
+_NUMERIC_ID_PATTERNS = [
+    r"\d+",
+    r"[0-9]+",
+]
+
+
 class IDORScanner(ContextualScanner):
     """Scan for Insecure Direct Object Reference vulnerabilities."""
 
@@ -33,6 +56,9 @@ class IDORScanner(ContextualScanner):
         super().__init__(headers=headers, timeout=timeout)
         # Baseline: pattern → {id_value → (status, body_len, body_hash)}
         self._baselines: Dict[str, Dict] = {}
+        # Expose patterns as instance attributes for tests
+        self.id_patterns = _ID_PATTERNS
+        self.numeric_id_patterns = _NUMERIC_ID_PATTERNS
 
     # ── discovery ─────────────────────────────────────────────────────────
 

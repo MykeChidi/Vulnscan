@@ -7,6 +7,7 @@ from typing import Any, Dict, List, Mapping, Optional
 import aiohttp
 from bs4 import BeautifulSoup
 
+from ..models.recon import ReconFinding
 from ..utils.cache import ScanCache
 from ..utils.error_handler import (
     NetworkError,
@@ -68,7 +69,19 @@ class WebApplicationAnalyzer:
         if self.options.get("js_analysis", True):
             results["javascript"] = await self._analyze_javascript()
 
-        return results
+        return self._build_recon_finding(results).to_dict()
+
+    def _build_recon_finding(self, findings: Dict[str, Any]) -> ReconFinding:
+        return ReconFinding(
+            module="webapp",
+            type="Web Application Reconnaissance",
+            target=self.target.url,
+            hostname=self.target.hostname,
+            port=self.target.port,
+            findings=findings,
+            description="Technology, content, and JavaScript reconnaissance results",
+            tags=["reconnaissance", "webapp"],
+        )
 
     async def _detect_technologies(self) -> Dict:
         """

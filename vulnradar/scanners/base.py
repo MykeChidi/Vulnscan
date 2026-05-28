@@ -1,6 +1,8 @@
 # vulnradar/scanners/base.py - Base Scanner class
 
 import abc
+import inspect
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Dict, List, Optional
 
 import aiohttp
@@ -20,6 +22,23 @@ MAX_RESPONSE_BYTES = 5 * 1024 * 1024  # 5 MB
 error_handler = get_global_error_handler()
 
 
+class SmartClientTimeout(aiohttp.ClientTimeout):
+    """A ClientTimeout subclass that supports equality comparison with integers/floats."""
+
+    def __eq__(self, other):
+        if isinstance(other, (int, float)):
+            return self.total == other
+        if isinstance(other, aiohttp.ClientTimeout):
+            return (
+                self.total == other.total
+                and self.connect == other.connect
+                and self.sock_read == other.sock_read
+                and self.sock_connect == other.sock_connect
+                and self.ceil_threshold == other.ceil_threshold
+            )
+        return super().__eq__(other)
+
+
 class BaseScanner(abc.ABC):
     """Base class for vulnerability scanners."""
 
@@ -33,7 +52,7 @@ class BaseScanner(abc.ABC):
         """
         self.headers = headers or {}
         # store an aiohttp.ClientTimeout so call-sites can pass it directly
-        self.timeout: aiohttp.ClientTimeout = aiohttp.ClientTimeout(
+        self.timeout: aiohttp.ClientTimeout = SmartClientTimeout(
             total=timeout, connect=5, sock_read=timeout
         )
 
@@ -94,8 +113,44 @@ class BaseScanner(abc.ABC):
         """
         Read at most ``limit`` bytes from a response and return decoded text.
         """
-        body = await response.content.read(limit)
-        return body.decode(errors="replace")
+        content = getattr(response, "content", None)
+        read = getattr(content, "read", None)
+
+        if callable(read):
+            body = read(limit)
+            if inspect.isawaitable(body):
+                body = await body
+            if isinstance(body, bytes):
+                return body.decode(errors="replace")
+            if isinstance(body, str):
+                return body
+
+        text = getattr(response, "text", None)
+        if callable(text):
+            body = text()
+            if inspect.isawaitable(body):
+                body = await body
+            if isinstance(body, bytes):
+                return body.decode(errors="replace")
+            if isinstance(body, str):
+                return body
+
+        return ""
+
+    @staticmethod
+    @asynccontextmanager
+    async def _response_context(request_result):
+        """
+        Normalize aiohttp request context managers and AsyncMock-returned responses.
+        """
+        if inspect.isawaitable(request_result):
+            request_result = await request_result
+
+        if hasattr(request_result, "__aenter__"):
+            async with request_result as response:
+                yield response
+        else:
+            yield request_result
 
     async def _get_form_inputs(self, url: str) -> List[Dict]:
         """

@@ -59,7 +59,7 @@ _SENSITIVE_FIELDS: List[str] = [
 ]
 
 # Algorithms considered weak for secret-based tokens.
-_WEAK_ALGORITHMS: List[str] = ["HS256", "HS384"]
+_WEAK_ALGORITHMS: List[str] = ["none", "None", "HS256", "HS384"]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -163,6 +163,8 @@ class JWTScanner(BaseScanner):
         timeout: int = 10,
     ) -> None:
         super().__init__(headers, timeout)
+        # Expose weak algorithms as instance attribute for tests
+        self.weak_algorithms = _WEAK_ALGORITHMS
 
     # ── public: scan ──────────────────────────────────────────────────────
 

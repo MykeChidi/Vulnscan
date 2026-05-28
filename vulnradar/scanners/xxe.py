@@ -29,6 +29,14 @@ class XXEScanner(BaseScanner):
 
     def __init__(self, headers: Optional[Dict] = None, timeout: int = 10):
         super().__init__(headers=headers, timeout=timeout)
+        # Expose payloads as instance attribute for tests
+        self.payloads = [
+            payloads.xxe_file_linux,
+            payloads.xxe_file_windows,
+            payloads.xxe_oob_marker,
+            payloads.xxe_billion_laughs,
+            payloads.xxe_external_dtd,
+        ]
 
     # ── public: scan ──────────────────────────────────────────────────────
 

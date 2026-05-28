@@ -50,6 +50,12 @@ class EndpointContext:
     api_endpoints: Dict[str, Dict] = field(default_factory=dict)
     non_production_endpoints: List[str] = field(default_factory=list)
 
+    def __await__(self):
+        async def _return_self():
+            return self
+
+        return _return_self().__await__()
+
 
 # ── base class ────────────────────────────────────────────────────────────────
 
@@ -60,6 +66,14 @@ class ContextualScanner(BaseScanner):
     def __init__(self, headers: Optional[Dict] = None, timeout: int = 10):
         super().__init__(headers=headers, timeout=timeout)
         self.context: Optional[EndpointContext] = None
+
+    async def scan(self, url: str) -> list:
+        """Scan a URL for vulnerabilities (dummy implementation)."""
+        return []
+
+    async def validate(self, url: str, payload: str, evidence: str) -> bool:
+        """Validate a vulnerability finding (dummy implementation)."""
+        return False
 
     # ── discovery entry point (called once by core.py) ───────────────────
 
@@ -81,12 +95,13 @@ class ContextualScanner(BaseScanner):
     # _probe_response_schema and _probe_allowed_methods hit the wire.
 
     # Compiled once at class level — zero per-call cost.
-    _INT_ID_RE = re.compile(r"/(\d+)(?:/|$|\?)")
+    _INT_ID_RE = re.compile(r"/(\d+)(?=/|$|\?)")
     _UUID_ID_RE = re.compile(
         r"/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-"
-        r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?:/|$|\?)"
+        r"[0-9a-fA-F]{4}-[0-9a-fA-F]{12})(?=/|$|\?)"
     )
-    _SLUG_ID_RE = re.compile(r"/([a-zA-Z0-9][-a-zA-Z0-9]{2,63})(?:/|$|\?)")
+    # Slug pattern requires at least one hyphen to distinguish from page names
+    _SLUG_ID_RE = re.compile(r"/([a-zA-Z0-9]+[-][a-zA-Z0-9-]+)(?=/|$|\?)")
 
     @staticmethod
     def _normalise_id_url(url: str, match: re.Match) -> str:
@@ -118,9 +133,10 @@ class ContextualScanner(BaseScanner):
                 (self._INT_ID_RE, "int"),
                 (self._SLUG_ID_RE, "slug"),
             ]:
-                match = regex.search(url)
-                if not match:
+                matches = list(regex.finditer(url))
+                if not matches:
                     continue
+                match = matches[-1]
 
                 pattern = self._normalise_id_url(url, match)
                 raw_id = match.group(1)

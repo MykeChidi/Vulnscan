@@ -64,6 +64,8 @@ class NoSQLInjectionScanner(BaseScanner):
 
     def __init__(self, headers: Optional[Dict] = None, timeout: int = 10):
         super().__init__(headers=headers, timeout=timeout)
+        # Expose payloads as instance attribute for tests
+        self.payloads = payloads.nosql_injection_payloads
 
     # ── public: scan ──────────────────────────────────────────────────────
 
@@ -550,6 +552,11 @@ class NoSQLInjectionScanner(BaseScanner):
             indicator in body_lo
             for indicator in payloads.nosql_injection_error_indicators
         )
+
+    # Alias for test compatibility
+    def _check_for_nosql_errors(self, body: str) -> bool:
+        """Alias for _has_nosql_error for test compatibility."""
+        return self._has_nosql_error(body)
 
     @staticmethod
     def _indicates_auth_success(

@@ -1,4 +1,4 @@
-﻿# vulnradar/scanners/csrf.py - CSRF Scanner
+# vulnradar/scanners/csrf.py - CSRF Scanner
 
 from ast import literal_eval
 from typing import Dict, List, Optional
@@ -137,7 +137,8 @@ class CSRFScanner(BaseScanner):
             bool: True if form has CSRF token, False otherwise
         """
         for input_field in form["inputs"]:
-            if input_field["name"].lower() in self.csrf_token_names:
+            name = input_field.get("name", "").lower()
+            if any(token_name in name for token_name in self.csrf_token_names):
                 return True
 
         return False

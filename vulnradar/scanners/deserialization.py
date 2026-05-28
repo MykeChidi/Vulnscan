@@ -101,7 +101,7 @@ class _FormatEngine:
 
     # ── response analysis ─────────────────────────────────────────────────
 
-    def indicates_deserialisation(
+    def indicates_deserialization(
         self, status: int, body: str, headers: Dict[str, str]
     ) -> bool:
         """
@@ -225,7 +225,7 @@ class _JavaEngine(_FormatEngine):
             },
         ]
 
-    def indicates_deserialisation(
+    def indicates_deserialization(
         self, status: int, body: str, headers: Dict[str, str]
     ) -> bool:
         lo = body.lower()
@@ -353,7 +353,7 @@ class _PythonEngine(_FormatEngine):
             },
         ]
 
-    def indicates_deserialisation(
+    def indicates_deserialization(
         self, status: int, body: str, headers: Dict[str, str]
     ) -> bool:
         lo = body.lower()
@@ -474,7 +474,7 @@ class _PHPEngine(_FormatEngine):
             },
         ]
 
-    def indicates_deserialisation(
+    def indicates_deserialization(
         self, status: int, body: str, headers: Dict[str, str]
     ) -> bool:
         lo = body.lower()
@@ -608,7 +608,7 @@ class _NodeEngine(_FormatEngine):
             },
         ]
 
-    def indicates_deserialisation(
+    def indicates_deserialization(
         self, status: int, body: str, headers: Dict[str, str]
     ) -> bool:
         lo = body.lower()
@@ -734,7 +734,7 @@ class InsecureDeserializationScanner(BaseScanner):
             if resp_status is None:
                 return False
 
-            return engine.indicates_deserialisation(
+            return engine.indicates_deserialization(
                 resp_status, resp_body, resp_headers
             )
 
@@ -828,7 +828,7 @@ class InsecureDeserializationScanner(BaseScanner):
                 if resp_status is None:
                     continue  # network failure on this payload — try the next
 
-                if engine.indicates_deserialisation(
+                if engine.indicates_deserialization(
                     resp_status, resp_body, resp_headers
                 ):
                     findings.append(

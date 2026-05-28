@@ -60,6 +60,8 @@ class LDAPInjectionScanner(BaseScanner):
 
     def __init__(self, headers: Optional[Dict] = None, timeout: int = 10):
         super().__init__(headers=headers, timeout=timeout)
+        # Expose payloads as instance attribute for tests
+        self.payloads = payloads.ldap_injection_payloads
 
     # ── public: scan ──────────────────────────────────────────────────────
 

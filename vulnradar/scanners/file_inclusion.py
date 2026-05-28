@@ -420,8 +420,8 @@ class FileInclusionScanner(BaseScanner):
             r"http://.*\.com",
             r"https://.*\.com",
             r"ftp://.*\.com",
-            r"<html>.*</html>",
-            r"<!DOCTYPE html>",
+            r"<!DOCTYPE html>.*External content",
+            r"<html[^>]*>.*External content.*</html>",
         ]
 
         for pattern in external_indicators:
@@ -463,7 +463,7 @@ class FileInclusionScanner(BaseScanner):
         """
         try:
             # Re-test the specific payload
-            async with self.session.get(url) as response:
+            async with self._response_context(self.session.get(url)) as response:
                 response_text = await self._safe_read(response)
 
                 # Check if we still get the same indicators
@@ -474,7 +474,7 @@ class FileInclusionScanner(BaseScanner):
                 else:
                     return await self._detect_lfi(response_text, payload)
 
-        except (aiohttp.ClientError, asyncio.TimeoutError):
+        except Exception:
             return False
 
         return False

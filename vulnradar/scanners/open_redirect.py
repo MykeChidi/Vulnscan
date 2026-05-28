@@ -47,6 +47,9 @@ class OpenRedirectScanner(BaseScanner):
         timeout: int = 10,
     ) -> None:
         super().__init__(headers, timeout)
+        # Expose payloads and params as instance attributes for tests
+        self.payloads = payloads.open_redirect_params
+        self.vulnerable_params = payloads.open_redirect_params
 
     # ── public: scan ──────────────────────────────────────────────────────
 

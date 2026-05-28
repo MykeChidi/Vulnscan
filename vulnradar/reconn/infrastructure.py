@@ -13,6 +13,7 @@ import aiohttp
 import dns.resolver
 from bs4 import BeautifulSoup
 
+from ..models.recon import ReconFinding
 from ..utils.cache import ScanCache
 from ..utils.error_handler import (
     NetworkError,
@@ -79,7 +80,19 @@ class InfrastructureRelationshipMapper:
         # Asset relationships
         results["asset_relationships"] = await self._map_asset_relationships()
 
-        return results
+        return self._build_recon_finding(results).to_dict()
+
+    def _build_recon_finding(self, findings: Dict[str, Any]) -> ReconFinding:
+        return ReconFinding(
+            module="infrastructure",
+            type="Infrastructure Reconnaissance",
+            target=self.target.url,
+            hostname=self.target.hostname,
+            port=self.target.port,
+            findings=findings,
+            description="Subdomain, cloud, third-party service, and asset relationship reconnaissance results",
+            tags=["reconnaissance", "infrastructure"],
+        )
 
     async def _enumerate_subdomains(self) -> Dict:
         """

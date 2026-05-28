@@ -318,23 +318,24 @@ class MassAssignmentScanner(ContextualScanner):
         """
         Find the best matching schema for a URL.
 
-        Exact match first.  If not found, try stripping the last path
-        segment (the ID) to get the collection URL.  Returns
+        Strip trailing ID segment first (e.g., /users/42 → /users) to get
+        the collection schema. This ensures we test the base collection
+        rather than the specific resource endpoint. Returns
         (matched_url, schema_list) or (url, None) if no schema is known.
         """
         if not self.context:
             return (url, None)
 
-        # Exact match
-        if url in self.context.schemas:
-            return (url, self.context.schemas[url])
-
-        # Strip trailing ID segment: /api/users/42 → /api/users
+        # Strip trailing ID segment first: /api/users/42 → /api/users
         parts = url.rstrip("/").rsplit("/", 1)
         if len(parts) == 2:
             base = parts[0]
             if base in self.context.schemas:
                 return (base, self.context.schemas[base])
+
+        # Exact match as fallback
+        if url in self.context.schemas:
+            return (url, self.context.schemas[url])
 
         return (url, None)
 

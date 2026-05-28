@@ -525,16 +525,7 @@ class ScanCache:
         if ttl == 0 or ttl is None:
             return True  # Success but no caching
 
-        # Add to memory cache
-        if self._is_rwlock:
-            lock = self._lock.gen_wlock()
-        else:
-            lock = self._lock  # type: ignore
-
-        with lock:
-            self._add_to_memory_cache(key, entry)
-
-        # Prepare for disk
+        # Prepare for disk - check serialization before adding to memory cache
         cache_data = {"data": value, "timestamp": entry.timestamp, "ttl": ttl}
 
         try:
@@ -542,6 +533,15 @@ class ScanCache:
         except ValueError as e:
             self.logger.warning(f"Cannot serialize cache {key}: {str(e)}")
             return False
+
+        # Add to memory cache only after serialization succeeds
+        if self._is_rwlock:
+            lock = self._lock.gen_wlock()
+        else:
+            lock = self._lock  # type: ignore
+
+        with lock:
+            self._add_to_memory_cache(key, entry)
 
         # Atomic file write with proper error handling
         cache_file = self.cache_dir / f"{key}.cache"

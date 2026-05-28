@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional
 import aiohttp
 import OpenSSL
 
+from ..models.recon import ReconFinding
 from ..utils.cache import ScanCache
 from ..utils.error_handler import (
     NetworkError,
@@ -70,7 +71,19 @@ class SecurityInfrastructureAnalyzer:
         # Analyze security headers
         results["security_headers"] = await self._analyze_security_headers()
 
-        return results
+        return self._build_recon_finding(results).to_dict()
+
+    def _build_recon_finding(self, findings: Dict[str, Any]) -> ReconFinding:
+        return ReconFinding(
+            module="security",
+            type="Security Reconnaissance",
+            target=self.target.url,
+            hostname=self.target.hostname,
+            port=self.target.port,
+            findings=findings,
+            description="WAF, SSL/TLS, and security header reconnaissance results",
+            tags=["reconnaissance", "security"],
+        )
 
     async def _detect_waf(self) -> Dict:
         """

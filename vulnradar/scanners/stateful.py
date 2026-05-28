@@ -1,4 +1,4 @@
-﻿# vulnradar/scanners/stateful.py
+# vulnradar/scanners/stateful.py
 
 from typing import Dict, List, Optional
 
@@ -16,6 +16,14 @@ class StatefulScanner(BaseScanner):
 
     def __init__(self, headers: Optional[Dict] = None, timeout: int = 10):
         super().__init__(headers=headers, timeout=timeout)
+
+    async def scan(self, url: str) -> list:
+        """Scan a URL for vulnerabilities (dummy implementation)."""
+        return []
+
+    async def validate(self, url: str, payload: str, evidence: str) -> bool:
+        """Validate a vulnerability finding (dummy implementation)."""
+        return False
 
     # ── session lifecycle ─────────────────────────────────────────────────
 

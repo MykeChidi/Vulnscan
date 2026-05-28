@@ -10,6 +10,7 @@ import dns.resolver
 import nmap
 import OpenSSL
 
+from ..models.recon import ReconFinding
 from ..utils.cache import ScanCache
 from ..utils.error_handler import (
     NetworkError,
@@ -82,7 +83,19 @@ class NetworkInfrastructureAnalyzer:
         if self.options.get("detect_load_balancers", True):
             results["load_balancer"] = await self._detect_load_balancer()
 
-        return results
+        return self._build_recon_finding(results).to_dict()
+
+    def _build_recon_finding(self, findings: Dict[str, Any]) -> ReconFinding:
+        return ReconFinding(
+            module="network",
+            type="Network Reconnaissance",
+            target=self.target.url,
+            hostname=self.target.hostname,
+            port=self.target.port,
+            findings=findings,
+            description="DNS, port, and load balancer reconnaissance results",
+            tags=["reconnaissance", "network"],
+        )
 
     async def _analyze_dns(self) -> Dict:
         """

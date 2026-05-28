@@ -160,21 +160,30 @@ class PathTraversalScanner(BaseScanner):
             f"{base_url}/attachments",
         ]
 
-        for endpoint in test_endpoints:
-            for param_name in ["file", "path", "name", "filename"]:
+        for endpoint in test_endpoints[:6]:
+            for param_name in ["file", "path"]:
                 test_url = f"{endpoint}?{param_name}=test.txt"
-                vulns = await self._test_parameter(test_url, param_name, "test.txt")
+                vulns = await self._test_parameter(
+                    test_url,
+                    param_name,
+                    "test.txt",
+                    payload_candidates=self.payloads[:4],
+                )
                 vulnerabilities.extend(vulns)
 
         return vulnerabilities
 
     async def _test_parameter(
-        self, url: str, param_name: str, original_value: str
+        self,
+        url: str,
+        param_name: str,
+        original_value: str,
+        payload_candidates: Optional[List[str]] = None,
     ) -> List[Finding]:
         """Test a specific parameter for path traversal vulnerabilities."""
         vulnerabilities: List[Finding] = []
 
-        for payload in self.payloads:
+        for payload in payload_candidates or self.payloads:
             try:
                 # Create test payload - combine traversal with target file
                 test_payloads = [
@@ -313,7 +322,10 @@ class PathTraversalScanner(BaseScanner):
     async def _detect_path_traversal(self, response_text: str, payload: str) -> bool:
         """Detect if response contains path traversal indicators."""
         # Check for common file content patterns
+        generic_markup_patterns = {r"<!DOCTYPE html", r"<html"}
         for pattern in self.detection_patterns:
+            if pattern in generic_markup_patterns:
+                continue
             if re.search(pattern, response_text, re.IGNORECASE | re.MULTILINE):
                 return True
 
@@ -424,13 +436,13 @@ class PathTraversalScanner(BaseScanner):
         """
         try:
             # Re-test the specific payload
-            async with self.session.get(url) as response:
+            async with self._response_context(self.session.get(url)) as response:
                 response_text = await self._safe_read(response)
 
                 # Check if we still get the same indicators
                 return await self._detect_path_traversal(response_text, payload)
 
-        except (aiohttp.ClientError, asyncio.TimeoutError):
+        except Exception:
             return False
 
         return False

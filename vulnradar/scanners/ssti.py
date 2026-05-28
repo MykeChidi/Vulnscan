@@ -31,6 +31,8 @@ class SSTIScanner(BaseScanner):
         timeout: int = 10,
     ) -> None:
         super().__init__(headers, timeout)
+        # Expose payloads as instance attribute for tests
+        self.payloads = payloads.ssti_payloads
 
     # ── public: scan ──────────────────────────────────────────────────────
 
@@ -286,3 +288,19 @@ class SSTIScanner(BaseScanner):
             pass
 
         return None
+
+    async def _check_template_injection(
+        self, response_text: str, payload: str, expected: str
+    ) -> bool:
+        """
+        Check if template injection was successful.
+
+        Args:
+            response_text: The response from the server.
+            payload: The payload that was injected.
+            expected: The expected evaluated result.
+
+        Returns:
+            True if the template expression was evaluated.
+        """
+        return expected in response_text

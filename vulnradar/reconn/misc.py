@@ -6,6 +6,7 @@ from typing import Any, Dict, List, Mapping, Optional
 
 import aiohttp
 
+from ..models.recon import ReconFinding
 from ..utils.cache import ScanCache
 from ..utils.error_handler import (
     NetworkError,
@@ -66,7 +67,19 @@ class MiscellaneousAnalyzer:
         # Additional specialized tests
         results["additional_tests"] = await self._run_specialized_tests()
 
-        return results
+        return self._build_recon_finding(results).to_dict()
+
+    def _build_recon_finding(self, findings: Dict[str, Any]) -> ReconFinding:
+        return ReconFinding(
+            module="miscellaneous",
+            type="Miscellaneous Reconnaissance",
+            target=self.target.url,
+            hostname=self.target.hostname,
+            port=self.target.port,
+            findings=findings,
+            description="Error handling, cache behavior, and specialized reconnaissance results",
+            tags=["reconnaissance", "miscellaneous"],
+        )
 
     async def _analyze_error_responses(self) -> Dict:
         """

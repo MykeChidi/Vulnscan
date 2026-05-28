@@ -414,7 +414,7 @@ class SSRFScanner(BaseScanner):
         """
         try:
             # Re-test the specific payload
-            async with self.session.get(url) as response:
+            async with self._response_context(self.session.get(url)) as response:
                 response_text = await self._safe_read(response)
 
                 # Check if the same indicators are still present

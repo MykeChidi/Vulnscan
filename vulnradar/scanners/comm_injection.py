@@ -1,4 +1,4 @@
-﻿# vulnradar/scanners/comm_injection.py - Command Injection Scanner
+# vulnradar/scanners/comm_injection.py - Command Injection Scanner
 
 import asyncio
 import re
@@ -339,6 +339,21 @@ class CommandInjectionScanner(BaseScanner):
                     continue
 
         return vulnerabilities
+
+    def _detect_command_execution(self, response_text: str) -> bool:
+        """
+        Detect if response contains evidence of command execution.
+
+        Args:
+            response_text: HTTP response text
+
+        Returns:
+            bool: True if command execution evidence is found
+        """
+        for compiled_pattern in self.compiled_patterns:
+            if compiled_pattern.search(response_text):
+                return True
+        return False
 
     def _check_evidence(self, response_text: str, payload: str) -> Optional[str]:
         """
