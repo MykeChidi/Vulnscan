@@ -23,10 +23,11 @@ class TestContextualScanner:
         """Test that context is initially None."""
         assert contextual_scanner.context is None
 
-    def test_discover_returns_context(self, contextual_scanner):
+    @pytest.mark.asyncio
+    async def test_discover_returns_context(self, contextual_scanner):
         """Test that discover returns EndpointContext."""
         # Default discover returns empty context
-        result = contextual_scanner.discover([])
+        result = await contextual_scanner.discover([])
         assert isinstance(result, EndpointContext)
         assert contextual_scanner.context is not None
 
